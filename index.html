@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>Kurumsal Hizmet Portalı</title>
+<link rel="icon" href="data:,">
+<style>
+:root { --kagit:#f7f4ea; --masa:#d8d5cc; --murekkep:#1b2a52; --kirmizi:#a5231d; }
+* { box-sizing:border-box; margin:0; padding:0; }
+html, body { height:100%; overflow:hidden; background:var(--masa); color:var(--murekkep);
+  font:17px/1.55 Georgia, "Times New Roman", serif; }
+/* Sayfa gövdesi değil kâğıt kayar: böylece eğilince uzun metin ekran dışına taşmaz. */
+#kagit { height:100%; height:100dvh; overflow:hidden auto; max-width:640px; margin:0 auto; background:var(--kagit);
+  padding:24px 20px 45vh; box-shadow:0 0 18px #0002; transition:transform 1s; overflow-wrap:anywhere; }
+h1 { font-size:1.35rem; text-align:center; text-transform:uppercase; letter-spacing:.04em; line-height:1.3; margin:.6em 0; }
+h2 { font-size:1rem; text-align:center; font-weight:normal; margin-bottom:1em; }
+p { margin:.8em 0; }
+.antet { border-bottom:3px double; padding-bottom:10px; display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:.85rem; }
+.orta { text-align:center; }
+.btn { font:bold 1.05rem Georgia, "Times New Roman", serif; color:var(--kagit); background:var(--murekkep);
+  border:2px solid var(--murekkep); padding:13px 28px; min-height:48px; cursor:pointer; }
+.btn.ikinci { background:var(--kagit); color:var(--murekkep); }
+.btn.kucuk { font-size:.8rem; padding:6px 10px; min-height:36px; white-space:nowrap; }
+.eylem { text-align:center; margin:70px 0 30px; }
+#kabul { transition:transform .25s; }
+.madde { display:block; width:100%; text-align:left; background:none; border:0; border-bottom:1px solid #1b2a5222;
+  color:inherit; font:inherit; padding:12px 2px; cursor:pointer; position:relative; }
+.madde[aria-pressed=true] .metin { text-decoration:line-through; text-decoration-color:var(--kirmizi); text-decoration-thickness:2px; opacity:.7; }
+.madde.kacti { background:#a5231d14; }
+.madde.kacti::after, .kase { content:"YÜRÜRLÜKTE"; color:var(--kirmizi); border:3px double; padding:0 8px;
+  font:bold .8rem Georgia, serif; letter-spacing:.1em; transform:rotate(-8deg); }
+.madde.kacti::after { position:absolute; right:4px; bottom:-6px; background:var(--kagit); }
+.kase { display:inline-block; }
+ul { padding-left:1.2em; margin:.5em 0 1em; }
+
+/* Üst katmanlar: düğmeler hariç hiçbiri dokunmayı yutmaz. */
+.kat { position:fixed; pointer-events:none; }
+#cay { inset:0; background:#a8692b; mix-blend-mode:multiply; opacity:0; z-index:2; transition:opacity 20s linear; }
+#bildirim { left:50%; bottom:14px; transform:translateX(-50%); width:min(92vw,420px); background:var(--murekkep); color:var(--kagit);
+  padding:10px 14px; text-align:center; z-index:9; }
+#avukat { left:6px; bottom:70px; z-index:6; display:flex; align-items:flex-end; gap:6px; max-width:min(90vw,360px); }
+#avukat svg { width:64px; flex:none; }
+#avukat span { background:#fff; border:2px solid var(--murekkep); padding:6px 10px; margin-bottom:34px; font-size:.9rem; line-height:1.35; }
+#yukleniyor { top:2px; left:50%; translate:-50% 0; z-index:7; font-size:.75rem; background:var(--kagit); border:1px solid; padding:3px 6px; }
+#yukleniyor i { display:block; width:110px; height:7px; border:1px solid; background:linear-gradient(90deg,var(--murekkep) 99%,#fff 99%); }
+#dantel { position:fixed; left:calc(50% - 65px); top:22%; width:130px; height:130px; z-index:3; touch-action:none; cursor:grab;
+  filter:drop-shadow(0 2px 3px #0004); }
+#dantel.doner { transition:translate .8s; }
+#kedi { left:-110px; bottom:30%; width:100px; z-index:4; transition:translate 2s linear; }
+.terlik { width:44px; z-index:8; margin:-22px 0 0 -22px; animation:sol 1.2s forwards; }
+.ah { z-index:8; font-style:italic; font-weight:bold; white-space:nowrap; text-shadow:0 0 4px #fff, 0 0 4px #fff; animation:uc 1.4s forwards; }
+@keyframes sol { 70% { opacity:1 } to { opacity:0 } }
+@keyframes uc { to { translate:0 -60px; opacity:0 } }
+[hidden] { display:none !important; }
+
+/* Bir düğmenin üstüne denk gelen süs solar ve dokunmayı geçirir. */
+.soluk { opacity:.12; pointer-events:none !important; }
+
+/* Etkiler */
+.egik #kagit { transform:rotate(4deg) scale(.88); }
+.yazi #kagit, .yazi #kagit .madde { font-family:"Comic Sans MS", "Chalkboard SE", "Comic Neue", "Bradley Hand", cursive; }
+.cay #cay { opacity:.4; }
+.terlikli, .terlikli * { cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 40 40'%3E%3Cellipse cx='20' cy='20' rx='11' ry='18' fill='%238a3b2e' transform='rotate(-35 20 20)'/%3E%3Cpath d='M8 17 19 11 24 21' fill='none' stroke='%23f2d9a0' stroke-width='5'/%3E%3C/svg%3E") 8 6, auto !important; }
+
+/* Kapı */
+.kapi { position:fixed; top:0; bottom:0; width:50%; background:#5b3a22; border:6px double #2e1c0f; z-index:10; transition:translate 1.6s ease-in; }
+.kapi::after { content:""; position:absolute; top:50%; width:14px; height:14px; border-radius:50%; background:#d9b25f; }
+.kapi.sol { left:0; } .kapi.sol::after { right:12px; }
+.kapi.sag { right:0; } .kapi.sag::after { left:12px; }
+.acik .kapi.sol { translate:-100% 0; } .acik .kapi.sag { translate:100% 0; }
+
+@media (prefers-reduced-motion:reduce) {
+  *, *::after { transition:none !important; }
+  .ah, .terlik { animation-name:sol; }
+}
+</style>
+</head>
+<body>
+<main id="kagit"></main>
+
+<div id="cay" class="kat"></div>
+<div id="yukleniyor" class="kat" hidden>%<b data-ham="99"></b> yükleniyor<i></i></div>
+<div id="bildirim" class="kat" role="status" hidden></div>
+<div id="avukat" class="kat" role="status" hidden>
+  <svg viewBox="0 0 60 90" aria-hidden="true">
+    <circle cx="30" cy="22" r="17" fill="#e8b98f"/>
+    <path d="M13 19Q14 3 31 4T47 19Q36 9 13 19" fill="#222"/>
+    <path d="M19 22h9v6h-9zM33 22h9v6h-9zM28 24h5" fill="#fff" stroke="#111" stroke-width="1.5"/>
+    <path d="M24 33h12" stroke="#5a2b1c" stroke-width="2"/>
+    <path d="M5 90V57Q10 42 30 41q20 1 25 16v33Z" fill="#232b3d"/>
+    <path d="M21 42l9 26 9-26Z" fill="#fff"/><path d="M27 43h6l2 18-5 7-5-7Z" fill="#a5231d"/>
+    <rect x="38" y="68" width="20" height="16" fill="#6b4423"/><path d="M44 68v-4h8v4" fill="none" stroke="#6b4423" stroke-width="2"/>
+  </svg>
+  <span></span>
+</div>
+
+<script>
+// Yeni madde eklemek için diziye bir satır yaz. Tuhaf maddenin etkisi ETKILER içinde olmalı.
+// Her oyunda 12 tuhaf ve 12 normal madde rastgele seçilir.
+const MADDELER = [
+  { id:"terlik", tuhafMi:true, etki:"terlik", metin:"Kullanıcı, imleç ve parmak temaslarının ev içi ayak giysisi (terlik) marifetiyle temsil edilmesine muvafakat eder." },
+  { id:"egik", tuhafMi:true, etki:"egik", metin:"Kullanıcı, işbu sayfanın 4 (dört) derece eğilmesini gayrikabili rücu kabul eder." },
+  { id:"eharfi", tuhafMi:true, etki:"eharfi", metin:"Şirket, metinde yer alan beşinci alfabe harfini (E) herhangi bir bildirim yapmaksızın tedavülden kaldırabilir." },
+  { id:"teyze", tuhafMi:true, etki:"teyze", metin:"Her bir tıklama işlemi, üçüncü kişi sıfatıyla bir teyzenin derin iç çekişine konu edilebilir." },
+  { id:"yazi", tuhafMi:true, etki:"yazi", metin:"İşbu metnin yazı karakteri, Şirketin takdirine bağlı olarak ilkokul çağı el yazısı ile ikame edilebilir." },
+  { id:"kacan", tuhafMi:true, etki:"kacan", metin:"Onay düğmesi, ilk 2 (iki) teşebbüste tebligattan imtina etme ve yer değiştirme hakkını saklı tutar." },
+  { id:"kedi", tuhafMi:true, etki:"kedi", metin:"Kullanıcı, bir kedinin zaman zaman ekranın alt kısmından geçmesine ve metnin önünde ikamet etmesine rıza gösterir." },
+  { id:"yedi", tuhafMi:true, etki:"yedi", metin:"Sözleşme ve eklerinde geçen tüm rakamlar, uygulama birliği bakımından 7 (yedi) olarak tashih edilir." },
+  { id:"cay", tuhafMi:true, etki:"cay", metin:"Belge zemini, demlenme süresiyle orantılı biçimde ve tedricen çay rengine tahvil edilir." },
+  { id:"yukleme", tuhafMi:true, etki:"yukleme", metin:"Sistem, %99 seviyesinde süresiz olarak devam eden bir yükleme göstergesi tesis etme yetkisine sahiptir." },
+  { id:"canim", tuhafMi:true, etki:"canim", metin:"Şirket beyanlarında samimiyetin temini amacıyla cümle sonlarına münasip bir hitap sözcüğü ilave edilir." },
+  { id:"dantel", tuhafMi:true, etki:"dantel", metin:"Kullanıcı, ekran üzerine serilecek dantel örtünün kaldırılsa dahi asli yerine avdet edeceğini peşinen kabul eder." },
+
+  { id:"n1", tuhafMi:false, etki:null, metin:"Kullanıcı, kayıt sırasında verdiği bilgilerin doğru ve güncel olduğunu beyan eder." },
+  { id:"n2", tuhafMi:false, etki:null, metin:"Şirket, hizmet koşullarını 15 (on beş) gün önceden duyurmak kaydıyla güncelleyebilir." },
+  { id:"n3", tuhafMi:false, etki:null, metin:"Hesap parolasının gizliliğinden ve korunmasından münhasıran Kullanıcı sorumludur." },
+  { id:"n4", tuhafMi:false, etki:null, metin:"Sitede yer alan içerikler, yazılı izin alınmaksızın çoğaltılamaz ve dağıtılamaz." },
+  { id:"n5", tuhafMi:false, etki:null, metin:"Planlı bakım çalışmaları süresince hizmete erişim geçici olarak kesintiye uğrayabilir." },
+  { id:"n6", tuhafMi:false, etki:null, metin:"Taraflar arasındaki yazışmalarda Kullanıcının bildirdiği elektronik adres esas alınır." },
+  { id:"n7", tuhafMi:false, etki:null, metin:"Kullanıcı, hizmeti yürürlükteki mevzuata ve genel ahlaka uygun şekilde kullanır." },
+  { id:"n8", tuhafMi:false, etki:null, metin:"İşbu sözleşmenin herhangi bir hükmünün geçersizliği, diğer hükümlerin geçerliliğini etkilemez." },
+  { id:"n9", tuhafMi:false, etki:null, metin:"Üçüncü taraf bağlantıların içeriğinden Şirket sorumlu tutulamaz." },
+  { id:"n10", tuhafMi:false, etki:null, metin:"Kullanıcı, üyeliğini dilediği zaman yazılı bildirimde bulunarak sona erdirebilir." },
+  { id:"n11", tuhafMi:false, etki:null, metin:"Mücbir sebep hallerinde Şirketin yükümlülükleri, sebebin devamı süresince askıya alınır." },
+  { id:"n12", tuhafMi:false, etki:null, metin:"Uyuşmazlıkların çözümünde Türkiye Cumhuriyeti mahkemeleri ve icra daireleri yetkilidir." },
+  { id:"n13", tuhafMi:false, etki:null, metin:"Faturaya ilişkin itirazlar, tebliğ tarihinden itibaren 8 (sekiz) gün içinde iletilmelidir." },
+  { id:"n14", tuhafMi:false, etki:null, metin:"Şirket, güvenlik gerekçesiyle hesaba erişimi geçici olarak sınırlandırabilir." },
+];
+
+const ETKILER = {
+  terlik: "Terlik imleç", egik: "4 derece eğiklik", eharfi: "E harfi yasağı", teyze: "İç çeken teyze",
+  yazi: "Çocuk el yazısı", kacan: "Kaçan onay düğmesi", kedi: "Resmî kedi", yedi: "Her sayı 7",
+  cay: "Çay lekesi", yukleme: "%99 yükleme", canim: "Canım eki", dantel: "Dantel örtü",
+};
+
+const REPLIKLER = {
+  hizli: "Okumadın. Gördüm.",
+  bekleme: "Acelemiz yok, saatlik çalışıyorum.",
+  itiraz: "İtiraz ediyorum. O madde gayet masumdu.",
+  geri: "Çizgiyi sildiniz. İzi dosyada duruyor.",
+  kacis: "Düğme de tebligattan kaçıyor. Normaldir.",
+  kedi: "Kedi müvekkilim değil. Yorum yapamam.",
+  dantel: "O örtü anneannemden. Geri gelecek.",
+  sayfa: "Yeni sayfa, yeni faturalandırma.",
+  kacirdi: "Harika. Bunu mahkemede konuşuruz.",
+  temiz: "Hiç kaçırmadınız. Mesleğime ayıp ettiniz.",
+  genel1: "Küçük punto da sizi seviyor.",
+  genel2: "Bu görüşme kaşelenmektedir.",
+};
+
+const AZ = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $ = s => document.querySelector(s);
+const kagit = $("#kagit");
+const aktif = new Set();
+const sayac = { yakalanan:0, kacirilan:0, itiraz:0 };
+let sayfalar, sayfa = 0, mesgul = false, kacis = 0, sesAcik = false, ctx, oyunda = false;
+
+const karistir = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const bekle = ms => new Promise(r => setTimeout(r, ms));
+
+// Metin etkileri yalnızca data-ham taşıyan öğelere uygulanır; düğme yazıları hep okunur kalır.
+function donustur(s) {
+  if (aktif.has("canim")) s = s.replace(/(\D)([.!?])(?=\s|$)/g, "$1 canım$2");
+  if (aktif.has("eharfi")) s = s.replace(/e/gi, "");
+  if (aktif.has("yedi")) s = s.replace(/\d/g, "7");
+  return s;
+}
+const yaz = () => document.querySelectorAll("[data-ham]").forEach(el => el.textContent = donustur(el.dataset.ham));
+const ham = (etiket, metin, sinif = "") => `<${etiket} class="${sinif}" data-ham="${metin}"></${etiket}>`;
+function goster(html) { kagit.innerHTML = html; yaz(); kagit.scrollTop = 0; }
+
+/* ---------- ses (dosyasız) ---------- */
+function ses(f1, f2, sure, tip = "sine") {
+  if (!sesAcik) return;
+  const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime;
+  o.type = tip;
+  o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + sure);
+  g.gain.setValueAtTime(.08, t); g.gain.exponentialRampToValueAtTime(.001, t + sure);
+  o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + sure);
+}
+
+/* ---------- avukat ve bildirim ---------- */
+let avukatSaat, sonSoz = 0;
+function avukat(anahtar, zorla = true) {
+  if (!oyunda || (!zorla && Date.now() - sonSoz < 6000)) return;
+  sonSoz = Date.now();
+  $("#avukat span").textContent = donustur(REPLIKLER[anahtar]);
+  $("#avukat").hidden = false;
+  clearTimeout(avukatSaat);
+  avukatSaat = setTimeout(() => $("#avukat").hidden = true, 3200);
+}
+let bildirimSaat;
+function bildir(metin) {
+  const b = $("#bildirim");
+  b.textContent = donustur(metin); b.hidden = false;
+  clearTimeout(bildirimSaat);
+  bildirimSaat = setTimeout(() => b.hidden = true, 2200);
+}
+
+/* ---------- etkiler ---------- */
+function etkiAc(ad) {
+  if (aktif.has(ad)) return;
+  aktif.add(ad);
+  if (["egik", "yazi", "cay"].includes(ad)) document.body.classList.add(ad);
+  if (ad === "terlik") document.body.classList.add("terlikli");
+  if (ad === "yukleme") $("#yukleniyor").hidden = false;
+  if (ad === "kedi") kediDongusu();
+  if (ad === "dantel") dantelKur();
+  yaz();
+}
+
+function parcacik(html, sinif, x, y, omur) {
+  const el = document.createElement("div");
+  el.className = "kat " + sinif; el.innerHTML = html;
+  el.style.left = Math.min(x, innerWidth - 80) + "px"; el.style.top = y + "px";
+  document.body.append(el);
+  setTimeout(() => el.remove(), omur);
+}
+addEventListener("pointerdown", e => {
+  if (aktif.has("terlik"))
+    parcacik('<svg viewBox="0 0 40 40" width="44"><ellipse cx="20" cy="20" rx="11" ry="18" fill="#8a3b2e" transform="rotate(-35 20 20)"/><path d="M8 17 19 11 24 21" fill="none" stroke="#f2d9a0" stroke-width="5"/></svg>', "terlik", e.clientX, e.clientY, 1200);
+  if (aktif.has("teyze")) {
+    parcacik(donustur("Ahh ah"), "ah", e.clientX - 20, e.clientY - 40, 1400);
+    ses(420, 170, .7, "triangle");
+  }
+});
+
+async function kediDongusu() {
+  const k = document.createElement("div");
+  k.id = "kedi"; k.className = "kat"; k.hidden = true;
+  k.innerHTML = '<svg viewBox="0 0 100 90" aria-hidden="true"><path d="M20 70Q0 60 10 35" fill="none" stroke="#c4742c" stroke-width="9" stroke-linecap="round"/><ellipse cx="45" cy="64" rx="28" ry="24" fill="#d98a3d"/><circle cx="66" cy="34" r="21" fill="#d98a3d"/><path d="M48 24 50 3 63 15M70 15 84 4 85 27" fill="#d98a3d"/><path d="M57 32h5M72 32h5M62 42q5 5 10 0M80 41l18-3M80 45l18 5M52 41l-16-3" fill="none" stroke="#222" stroke-width="2.5" stroke-linecap="round"/><path d="M36 87h14M56 87h14" stroke="#fbe2bd" stroke-width="7" stroke-linecap="round"/></svg>';
+  document.body.append(k);
+  for (;;) {
+    await bekle(2500);
+    k.hidden = false;
+    k.style.translate = AZ ? `${innerWidth / 2 + 60}px 0` : "0 0";
+    k.getBoundingClientRect(); // başlangıç konumu çizilsin ki yürüyüş canlansın
+    k.style.translate = `${innerWidth / 2 + 60}px 0`;
+    await bekle(AZ ? 0 : 2000);
+    ses(700, 450, .4, "sawtooth"); avukat("kedi", false);
+    await bekle(2500);
+    k.style.translate = `${innerWidth + 220}px 0`;
+    await bekle(AZ ? 0 : 2000);
+    k.hidden = true;
+    await bekle(6000);
+  }
+}
+
+function dantelKur() {
+  const d = document.createElement("div");
+  d.id = "dantel"; d.setAttribute("aria-hidden", "true");
+  const halka = (n, r, b) => Array.from({ length:n }, (_, i) =>
+    `<circle cx="${65 + r * Math.cos(i / n * 2 * Math.PI)}" cy="${65 + r * Math.sin(i / n * 2 * Math.PI)}" r="${b}"/>`).join("");
+  d.innerHTML = `<svg viewBox="0 0 130 130" fill="#fffdf6e6" stroke="#b9ad92" stroke-width="1.5">${halka(20, 54, 9)}<circle cx="65" cy="65" r="52"/>${halka(14, 38, 7)}${halka(8, 18, 8)}<circle cx="65" cy="65" r="8"/></svg>`;
+  document.body.append(d);
+  let bas, saat;
+  d.onpointerdown = e => {
+    clearTimeout(saat); d.classList.remove("doner");
+    const [x, y] = (d.style.translate || "0px 0px").split(" ").map(parseFloat);
+    bas = [e.clientX - x, e.clientY - (y || 0)];
+    d.setPointerCapture(e.pointerId);
+  };
+  d.onpointermove = e => { if (bas) d.style.translate = `${e.clientX - bas[0]}px ${e.clientY - bas[1]}px`; };
+  d.onpointerup = d.onpointercancel = () => {
+    bas = null;
+    saat = setTimeout(() => { d.classList.add("doner"); d.style.translate = "0px 0px"; avukat("dantel"); }, 3000);
+  };
+}
+
+/* ---------- ekranlar ---------- */
+function acilis() {
+  goster(`<div class="antet"><b>Kurumsal Hizmet Portalı</b><span>Güvenli Giriş</span></div>
+    <div class="orta"><h1>Kullanıcı Doğrulaması</h1>
+    <p>Devam etmek için sözleşmeyi kabul edin.</p>
+    <p class="eylem"><button class="btn" id="basla">Sözleşmeyi Görüntüle</button></p>
+    <p><small>Belge No: KHP-2024/118 · Tüm hakları saklıdır.</small></p></div>`);
+  $("#basla").onclick = () => { oyunda = true; sayfaGoster(); };
+}
+
+function sayfaGoster() {
+  const ilk = sayfa * 8;
+  kacis = 0; mesgul = false;
+  goster(`<div class="antet">${ham("span", `Sayfa ${sayfa + 1} / 3`)}
+      <button class="btn ikinci kucuk" id="ses">Ses: ${sesAcik ? "Açık" : "Kapalı"}</button></div>
+    ${ham("h1", "Kullanım Sözleşmesi")}
+    ${ham("h2", "Uygun bulmadığınız maddeye dokunarak üstünü çiziniz.")}
+    <div id="liste">${sayfalar[sayfa].map((m, i) =>
+      `<button class="madde" aria-pressed="false">${ham("b", `Madde ${ilk + i + 1}.`)} ${ham("span", m.metin, "metin")}</button>`).join("")}</div>
+    <p class="eylem"><button class="btn" id="kabul">Kabul Et</button></p>`);
+
+  $("#ses").onclick = e => {
+    sesAcik = !sesAcik;
+    if (sesAcik) { ctx ||= new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); ses(500, 900, .2); }
+    e.target.textContent = "Ses: " + (sesAcik ? "Açık" : "Kapalı");
+  };
+
+  const cezalilar = new Set();
+  document.querySelectorAll(".madde").forEach((el, i) => el.onclick = () => {
+    if (mesgul) return;
+    const m = sayfalar[sayfa][i], cizili = el.getAttribute("aria-pressed") !== "true";
+    el.setAttribute("aria-pressed", cizili);
+    ses(cizili ? 900 : 300, 200, .12, "square");
+    if (!cizili) return avukat("geri", false);
+    if (m.tuhafMi || cezalilar.has(i)) return;
+    cezalilar.add(i); sayac.itiraz++;
+    avukat("itiraz");
+    const kalan = Object.keys(ETKILER).filter(k => !aktif.has(k));
+    if (kalan.length) {
+      const ceza = karistir(kalan)[0];
+      etkiAc(ceza); bildir("Ceza uygulandı: " + ETKILER[ceza]);
+    }
+  });
+
+  $("#kabul").onclick = kabul;
+}
+
+async function kabul(e) {
+  if (mesgul) return;
+  const d = e.currentTarget;
+  if (aktif.has("kacan") && kacis < 2) {
+    const x = Math.max(0, (d.parentElement.clientWidth - d.offsetWidth) / 2);
+    d.style.transform = `translate(${kacis ? -x : x}px, ${kacis ? 30 : -55}px)`;
+    kacis++;
+    return avukat("kacis");
+  }
+  mesgul = true; d.disabled = true;
+  ses(150, 50, .25, "square");
+  const maddeler = document.querySelectorAll(".madde");
+  let kacan = 0;
+  for (const [i, m] of sayfalar[sayfa].entries()) {
+    if (!m.tuhafMi) continue;
+    if (maddeler[i].getAttribute("aria-pressed") === "true") { sayac.yakalanan++; continue; }
+    kacan++; sayac.kacirilan++;
+    maddeler[i].classList.add("kacti");
+    maddeler[i].scrollIntoView({ block:"center", behavior: AZ ? "auto" : "smooth" });
+    etkiAc(m.etki);
+    bildir(`Madde ${sayfa * 8 + i + 1} yürürlüğe girdi.`);
+    await bekle(1300);
+  }
+  avukat(kacan ? "kacirdi" : "temiz");
+  await bekle(700);
+  if (++sayfa < 3) { sayfaGoster(); setTimeout(() => avukat("sayfa", false), 7000); }
+  else final();
+}
+
+function unvan() {
+  const { yakalanan, itiraz } = sayac;
+  if (itiraz >= 8) return "Her Şeye İtiraz Eden";
+  if (yakalanan === 12 && !itiraz) return "Noter Kâbusu";
+  if (yakalanan >= 9) return "Dipnot Avcısı";
+  if (yakalanan >= 5) return "Göz Ucuyla Okuyan";
+  return "Okumadan İmzalayan";
+}
+
+function final() {
+  document.title = "Kabul Et";
+  goster(`<div class="orta">${ham("h1", "Sözleşme Tutanağı")}
+    <p class="kase">ONAYLANDI</p>
+    ${ham("p", `Yakalanan madde: ${sayac.yakalanan}`)}
+    ${ham("p", `Kaçırılan madde: ${sayac.kacirilan}`)}
+    ${ham("p", `Haksız itiraz: ${sayac.itiraz}`)}
+    <p>Unvanınız:</p>${ham("h1", unvan())}</div>
+    ${ham("p", "Aktif etkiler:")}
+    <ul>${aktif.size ? [...aktif].map(k => ham("li", ETKILER[k])).join("") : ham("li", "Yok. Tertemiz çıktınız.")}</ul>
+    <p class="orta"><button class="btn ikinci" id="paylas">Sonucu paylaş</button></p>
+    <p class="orta" id="paylasim"></p>
+    <p class="orta"><button class="btn" id="gir">Siteye Gir</button></p>`);
+  $("#paylas").onclick = paylas;
+  $("#gir").onclick = iceri;
+}
+
+async function paylas() {
+  const text = donustur(`Kabul Et: "${unvan()}" oldum. ${sayac.yakalanan} madde yakaladım, ${sayac.kacirilan} madde kaçırdım.`);
+  const url = location.href;
+  if (navigator.share) {
+    try { return await navigator.share({ title:"Kabul Et", text, url }); }
+    catch (h) { if (h.name === "AbortError") return; }
+  }
+  try { await navigator.clipboard.writeText(`${text} ${url}`); bildir("Sonuç panoya kopyalandı."); }
+  catch { $("#paylasim").textContent = `Kopyalayın: ${text} ${url}`; }
+}
+
+function iceri() {
+  goster(`<div class="orta">${ham("h1", "Hoş Geldiniz")}
+    ${ham("p", "Siteye erişiminiz için son bir adım kalmıştır.")}
+    ${ham("h1", "Ek Sözleşme (412 sayfa)")}
+    ${ham("p", "Madde 1. Taraflar, işbu ek sözleşmenin ekinin de ek sözleşme sayılacağını kabul eder.")}
+    <p class="eylem"><button class="btn" id="bastan">Baştan başla</button></p></div>
+    <div class="kapi sol"></div><div class="kapi sag"></div>`);
+  $("#bastan").onclick = () => location.reload();
+  ses(90, 60, 1.2, "sawtooth");
+  setTimeout(() => {
+    kagit.classList.add("acik");
+    setTimeout(() => document.querySelectorAll(".kapi").forEach(k => k.remove()), AZ ? 0 : 1700);
+  }, 400);
+}
+
+/* ---------- avukatın gözlemleri ---------- */
+let sonY = 0, sonT = 0, bekleme;
+kagit.addEventListener("scroll", () => {
+  const t = performance.now(), dy = kagit.scrollTop - sonY, dt = t - sonT;
+  if (!mesgul && dt < 200 && dy / Math.max(dt, 16) > 2.5) avukat("hizli", false);
+  sonY = kagit.scrollTop; sonT = t;
+});
+const bekletme = () => { clearTimeout(bekleme); bekleme = setTimeout(() => avukat("bekleme"), 20000); };
+["pointerdown", "keydown", "wheel", "touchmove"].forEach(o => addEventListener(o, bekletme, { passive:true }));
+bekletme();
+setInterval(() => avukat(Math.random() < .5 ? "genel1" : "genel2", false), 33000);
+
+/* ---------- düğmeler her zaman okunur ve dokunulur ---------- */
+const carpisir = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+setInterval(() => {
+  const dugmeler = [...document.querySelectorAll(".btn")].map(d => d.getBoundingClientRect());
+  document.querySelectorAll("#dantel, #kedi, #avukat, #bildirim, #yukleniyor").forEach(k => {
+    const r = k.getBoundingClientRect();
+    k.classList.toggle("soluk", dugmeler.some(d => carpisir(r, d)));
+  });
+}, 150);
+
+/* ---------- başlat ---------- */
+const tuhaf = karistir(MADDELER.filter(m => m.tuhafMi));
+const normal = karistir(MADDELER.filter(m => !m.tuhafMi));
+sayfalar = [0, 1, 2].map(i => karistir([...tuhaf.slice(i * 4, i * 4 + 4), ...normal.slice(i * 4, i * 4 + 4)]));
+yaz();
+acilis();
+</script>
+</body>
+</html>
